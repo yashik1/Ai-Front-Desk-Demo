@@ -1,5 +1,16 @@
 {
+  "cleanUrls": true,
   "functions": {
-    "api/chat.js": { "maxDuration": 60 }
-  }
+    "api/chat.js": { "maxDuration": 60, "includeFiles": "clients/**" },
+    "api/frame.js": { "includeFiles": "clients/**" }
+  },
+  "rewrites": [
+    { "source": "/chat/:id", "destination": "/api/frame?b=:id" }
+  ],
+  "headers": [
+    {
+      "source": "/widget.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, s-maxage=300" }]
+    }
+  ]
 }

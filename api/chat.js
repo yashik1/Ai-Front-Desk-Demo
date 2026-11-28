@@ -3,7 +3,15 @@
 //   GROQ_API_KEY       free tier at console.groq.com (used first when set)
 //   ANTHROPIC_API_KEY  Claude, paid credits at console.anthropic.com
 // Optional: GROQ_MODEL to pick another Groq model; DEMO_PASSCODE to require ?code=... on the link.
+//
+// Two ways in:
+//   Demo page:   the browser sends the business details with each message.
+//   Chat bubble: the browser sends only { businessId }. The details come from
+//                clients/<id>.json, and bookings, orders, messages and handoffs
+//                are emailed to the owner (lib/alerts.js).
 import Anthropic from "@anthropic-ai/sdk";
+import { LIMITS, loadClient, publicConfig } from "../lib/clients.js";
+import { alertsReady, sendAlert } from "../lib/alerts.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b";
@@ -14,7 +22,6 @@ const MAX_MESSAGE_CHARS = 1000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 60;    // per visitor IP per 10 minutes (best effort, per server instance)
 
-const LIMITS = { name: 120, type: 160, hours: 2000, services: 4000, policies: 4000, handoff: 200, site: 12000 };
 const EVENT_TYPES = ["none", "booking", "order", "message", "handoff"];
 
 const REPLY_SCHEMA = {
@@ -203,6 +210,15 @@ function provider() {
   return null;
 }
 
+function queryParam(req, name) {
+  if (req.query && typeof req.query[name] === "string") return req.query[name];
+  try {
+    return new URL(req.url || "/", "http://localhost").searchParams.get(name) || "";
+  } catch {
+    return "";
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
@@ -210,13 +226,30 @@ export default async function handler(req, res) {
   const ai = provider();
 
   if (req.method === "GET") {
+    // Chat bubble settings: public, readable from any website, cached briefly.
+    const wanted = queryParam(req, "business").trim().toLowerCase();
+    if (wanted) {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      const client = loadClient(wanted);
+      if (!client) return res.status(404).json({ error: "unknown_business" });
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+      return res.status(200).json({ ok: true, business: publicConfig(client, { alerts: alertsReady(client) }) });
+    }
     return res.status(200).json({ ok: true, configured: Boolean(ai), provider: ai ? ai.name : null, passcodeRequired: Boolean(passcode) });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "method_not_allowed" });
   }
-  if (passcode && req.headers["x-demo-code"] !== passcode) {
+
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const businessId = typeof body.businessId === "string" ? body.businessId.trim().toLowerCase() : "";
+  const client = businessId ? loadClient(businessId) : null;
+  if (businessId && (!client || !client.enabled)) {
+    return res.status(404).json({ error: "unknown_business" });
+  }
+  // The passcode protects the demo page only; real businesses' chat bubbles never need it.
+  if (!client && passcode && req.headers["x-demo-code"] !== passcode) {
     return res.status(401).json({ error: "passcode" });
   }
   if (!ai) {
@@ -228,11 +261,10 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: "rate_limited" });
   }
 
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-  const kind = body.kind === "summary" ? "summary" : "reply";
-  const mode = body.mode === "phone" ? "phone" : "chat";
-  const business = readBusiness(body.business);
-  const greeting = clean(body.greeting, 300);
+  const kind = !client && body.kind === "summary" ? "summary" : "reply";
+  const mode = !client && body.mode === "phone" ? "phone" : "chat";
+  const business = client ? client.business : readBusiness(body.business);
+  const greeting = client ? client.greeting : clean(body.greeting, 300);
   const messages = readMessages(body.messages);
   if (!messages || !greeting) {
     return res.status(400).json({ error: "bad_request" });
@@ -277,6 +309,10 @@ export default async function handler(req, res) {
           }
         : null;
 
+    if (client) {
+      if (event) await sendAlert({ client, event, greeting, messages, reply });
+      return res.status(200).json({ reply, event: event ? { type: event.type } : null });
+    }
     return res.status(200).json({ reply, event });
   } catch (error) {
     const code = error instanceof UpstreamError ? error.code : "server";

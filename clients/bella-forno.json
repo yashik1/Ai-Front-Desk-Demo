@@ -1,0 +1,36 @@
+{
+  "name": "Bella Forno Pizzeria",
+  "type": "family pizzeria with takeout and delivery",
+  "enabled": true,
+  "color": "#b3261e",
+  "greeting": "Hi! I'm the virtual assistant for Bella Forno Pizzeria. I can answer questions, take your order or pass a message to the team.",
+  "quickReplies": ["What are your hours?", "Do you deliver?", "I'd like to place an order", "Catering for a party"],
+  "phone": "",
+  "hours": [
+    "Mon–Thu 11am–10pm",
+    "Fri–Sat 11am–11pm",
+    "Sun 12pm–9pm",
+    "Kitchen closes 30 minutes before closing."
+  ],
+  "services": [
+    "Pizzas (medium / large):",
+    "Margherita $14.99 / $17.99",
+    "Pepperoni $16.99 / $19.99",
+    "Veggie Supreme $17.99 / $21.99",
+    "Meat Lovers $18.99 / $22.99",
+    "Gluten-free crust +$3 (medium only)",
+    "Garlic knots $7.99 · Caesar salad $9.99 · 2L pop $3.99",
+    "Delivery within 5 km: $3.99 fee, about 45 minutes. Free delivery over $50."
+  ],
+  "policies": [
+    "Pay by card, cash or tap. Drivers take card.",
+    "Gluten-free crust is made in a shared kitchen, so we can't guarantee no cross-contact.",
+    "Tuesday special: 2-for-1 medium pizzas, pickup only.",
+    "Reservations for groups of 6 or more.",
+    "Catering (10+ pizzas) needs 24 hours' notice: take a message for the owner."
+  ],
+  "handoff": "Manager on duty",
+  "site": "",
+  "allowedDomains": [],
+  "timeZone": "America/Toronto"
+}

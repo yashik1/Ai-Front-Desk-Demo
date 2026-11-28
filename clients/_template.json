@@ -1,0 +1,25 @@
+{
+  "name": "Business Name",
+  "type": "what kind of business it is, e.g. hair salon or family dental clinic",
+  "enabled": true,
+  "color": "#0b7a83",
+  "greeting": "Hi! I'm the virtual assistant for Business Name. How can I help you today?",
+  "quickReplies": ["What are your hours?", "How much does it cost?", "Can I book an appointment?", "Can I speak to someone?"],
+  "phone": "",
+  "hours": [
+    "Mon–Fri 9am–5pm",
+    "Closed Saturday and Sunday"
+  ],
+  "services": [
+    "Service one $00",
+    "Service two $00"
+  ],
+  "policies": [
+    "How bookings, payment and cancellations work.",
+    "Answers to the questions customers ask most."
+  ],
+  "handoff": "The owner",
+  "site": "",
+  "allowedDomains": ["businessname.com"],
+  "timeZone": "America/Toronto"
+}
