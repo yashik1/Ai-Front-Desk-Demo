@@ -1,0 +1,6 @@
+.env
+.env.*
+node_modules
+.gitignore
+.vercelignore
+package-lock.json
